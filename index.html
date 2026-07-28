@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iNext - Premium Mobile Intelligence</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- SHEETJS FOR DIRECT EXCEL READING (fallback source) -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+    <!-- PAPAPARSE FOR READING THE LIVE GOOGLE SHEETS CSV FEED -->
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#dc2626', // Premium Red
+                        secondary: '#b91c1c', // Darker Red
+                        accent: '#ef4444', // Bright Red
+                        dark: '#111827', // Gray 900
+                        muted: '#6b7280', // Gray 500
+                        light: '#ffffff' // White
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        /* Base Setup */
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background: #f9fafb; 
+            overflow-x: hidden;
+            color: #111827;
+        }
+        
+        /* Clean Light Backgrounds */
+        .mesh-bg {
+            background: #f9fafb;
+        }
+        
+        /* Frosted Glass for Light Theme */
+        .glass {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+        }
+        
+        .glass-strong {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+
+        /* Typography & Buttons */
+        .gradient-text {
+            color: #dc2626;
+        }
+
+        .gradient-border {
+            position: relative;
+            background: #ffffff;
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            border: 1px solid rgba(220, 38, 38, 0.1);
+        }
+        
+        .btn-glow {
+            background-color: #dc2626;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-glow:hover {
+            background-color: #b91c1c;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(220, 38, 38, 0.3), 0 4px 6px -2px rgba(220, 38, 38, 0.15);
+        }
+
+        /* Dynamic Classes for JS */
+        .nav-btn.active { 
+            color: #dc2626; 
+            background: rgba(220, 38, 38, 0.05); 
+        }
+        
+        .filter-btn.active {
+            background-color: #dc2626;
+            color: white;
+            border-color: transparent;
+        }
+
+        /* Toast Notifications */
+        #toast-container {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .toast {
+            background: #ffffff;
+            border-left: 4px solid #10b981;
+            color: #111827;
+            padding: 14px 20px;
+            border-radius: 8px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            transform: translateX(120%);
+            opacity: 0;
+            transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 500;
+            font-size: 0.9rem;
+            border: 1px solid rgba(0,0,0,0.05);
+            border-left-width: 4px;
+        }
+        
+        .toast.error {
+            border-left-color: #ef4444;
+        }
+        
+        .toast.show {
+            transform: translateX(0);
+            opacity: 1;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f3f4f6; }
+        ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+    </style>
+</head>
+<body class="mesh-bg text-dark min-h-screen">
+
+    <!-- Navigation -->
+    <nav class="glass-strong sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo -->
+                <div class="flex-shrink-0 flex items-center cursor-pointer group" onclick="filterCategory('All')">
+                    <div class="w-9 h-9 rounded-xl bg-primary flex items-center justify-center mr-2.5 transition-shadow">
+                        <i class="fa-solid fa-microchip text-white text-sm"></i>
+                    </div>
+                    <span class="font-bold text-xl tracking-tight text-dark">i<span class="gradient-text">Next</span></span>
+                </div>
+                
+                <!-- Desktop Menu -->
+                <div class="hidden md:flex space-x-1" id="desktop-nav">
+                    <button onclick="filterCategory('All')" class="nav-btn active px-4 py-2 rounded-lg text-sm font-semibold text-muted hover:text-primary hover:bg-red-50 transition-all" data-cat="All">Home</button>
+                    <button onclick="filterCategory('Apple')" class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold text-muted hover:text-primary hover:bg-red-50 transition-all" data-cat="Apple">Apple</button>
+                    <button onclick="filterCategory('Samsung')" class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold text-muted hover:text-primary hover:bg-red-50 transition-all" data-cat="Samsung">Samsung</button>
+                    <button onclick="filterCategory('Used')" class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold text-muted hover:text-primary hover:bg-red-50 transition-all" data-cat="Used">Used Devices</button>
+                    <button onclick="filterCategory('Accessories')" class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold text-muted hover:text-primary hover:bg-red-50 transition-all" data-cat="Accessories">Accessories</button>
+                </div>
+
+                <!-- Search & Cart -->
+                <div class="flex items-center space-x-3">
+                    <div class="relative hidden sm:block">
+                        <input type="text" id="search-input" placeholder="Search devices..." oninput="handleSearch(this.value)"
+                            class="bg-gray-100 border-none rounded-full py-2 px-4 pl-10 text-sm text-dark placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary/30 w-56 lg:w-64 transition-all">
+                        <i class="fa-solid fa-search absolute left-3.5 top-2.5 text-gray-400 text-xs"></i>
+                    </div>
+                    
+                    <button class="relative p-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 hover:text-primary transition-all" onclick="toggleCart()">
+                        <i class="fa-solid fa-shopping-cart"></i>
+                        <span id="cart-badge" class="absolute -top-1 -right-1 bg-primary text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center opacity-0 scale-75 transition-all shadow-sm">0</span>
+                    </button>
+                    
+                    <!-- Mobile menu button -->
+                    <button class="md:hidden p-2.5 rounded-xl bg-gray-100 text-gray-700 hover:text-primary transition-all" onclick="toggleMobileMenu()">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden md:hidden border-t border-gray-100 px-4 py-3 space-y-1 bg-white shadow-lg absolute w-full">
+            <button onclick="filterCategory('All'); toggleMobileMenu()" class="block w-full text-left py-3 px-3 rounded-lg text-dark hover:bg-red-50 font-semibold">Home</button>
+            <button onclick="filterCategory('Apple'); toggleMobileMenu()" class="block w-full text-left py-3 px-3 rounded-lg text-muted hover:bg-red-50 hover:text-primary font-semibold">Apple</button>
+            <button onclick="filterCategory('Samsung'); toggleMobileMenu()" class="block w-full text-left py-3 px-3 rounded-lg text-muted hover:bg-red-50 hover:text-primary font-semibold">Samsung</button>
+            <button onclick="filterCategory('Used'); toggleMobileMenu()" class="block w-full text-left py-3 px-3 rounded-lg text-muted hover:bg-red-50 hover:text-primary font-semibold">Used Devices</button>
+            <button onclick="filterCategory('Accessories'); toggleMobileMenu()" class="block w-full text-left py-3 px-3 rounded-lg text-muted hover:bg-red-50 hover:text-primary font-semibold">Accessories</button>
+            <div class="relative pt-2">
+                <input type="text" id="search-input-mobile" placeholder="Search devices..." oninput="handleSearch(this.value)"
+                    class="bg-gray-100 border-none w-full rounded-xl py-2.5 px-4 pl-10 text-sm text-dark placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary/50">
+                <i class="fa-solid fa-search absolute left-3.5 top-[1.15rem] text-gray-400 text-xs"></i>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <div id="hero-section" class="relative overflow-hidden transition-all duration-500 z-10 bg-white border-b border-gray-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24 relative">
+            <div class="grid lg:grid-cols-2 gap-12 items-center">
+                <div>
+                    <div class="inline-flex items-center gap-2 bg-red-50 rounded-full px-4 py-1.5 mb-6 border border-red-100">
+                        <span class="relative flex h-2 w-2">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
+                        </span>
+                        <span class="text-xs font-bold uppercase tracking-widest text-primary">Live Inventory · Pakistan</span>
+                    </div>
+                    <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.1] mb-4 text-dark">
+                        Next-Gen <br>
+                        <span class="gradient-text">Mobile Intelligence</span>
+                    </h1>
+                    <p class="mt-5 text-lg text-muted max-w-lg leading-relaxed font-medium">
+                        Premium smartphones, verified used devices, and accessories — synced with our physical store in real time.
+                    </p>
+                    <div class="mt-8 flex flex-col sm:flex-row gap-3">
+                        <button onclick="filterCategory('Apple')" class="btn-glow px-8 py-3.5 rounded-xl text-white font-bold text-sm shadow-md">
+                            <i class="fa-brands fa-apple mr-2 text-lg align-middle"></i> Explore Apple
+                        </button>
+                        <a href="https://wa.me/923332626865" target="_blank"
+                            class="bg-white border border-gray-200 shadow-sm px-8 py-3.5 rounded-xl text-dark font-bold text-sm hover:bg-gray-50 transition-all flex items-center justify-center">
+                            <i class="fa-brands fa-whatsapp mr-2 text-green-500 text-lg align-middle"></i> WhatsApp Us
+                        </a>
+                    </div>
+                </div>
+                
+                <div class="relative flex items-center justify-center mt-10 lg:mt-0">
+                    <div class="gradient-border relative p-8">
+                        <img class="relative z-10 w-full max-w-sm mx-auto drop-shadow-xl"
+                            src="https://placehold.co/500x600/f8fafc/dc2626?text=iPhone+15+Pro" alt="Featured Phone">
+                        <div class="absolute -bottom-4 -left-4 bg-white shadow-lg rounded-xl px-5 py-4 z-20 border border-gray-100">
+                            <p class="text-xs text-muted font-bold tracking-wider uppercase mb-1">Featured</p>
+                            <p class="font-extrabold text-dark text-base">iPhone 15 Pro Max</p>
+                            <p class="text-primary font-bold text-sm mt-1">Rs 385,000</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Products -->
+    <div id="products-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 relative z-10">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-10 gap-6">
+            <div>
+                <p class="text-primary text-xs font-bold uppercase tracking-widest mb-2">Catalog</p>
+                <h2 id="category-title" class="text-3xl font-extrabold text-dark">All Devices</h2>
+                <p id="category-subtitle" class="text-sm text-muted mt-1 font-medium">Live inventory synced with our physical store.</p>
+            </div>
+            
+            <!-- Quick Filters -->
+            <div class="hidden sm:flex flex-wrap gap-2 bg-white p-1.5 rounded-xl border border-gray-200 shadow-sm" id="quick-filters">
+                <button onclick="filterCategory('All')" class="filter-btn active px-5 py-2 text-sm font-semibold rounded-lg transition-all" data-cat="All">All</button>
+                <button onclick="filterCategory('Apple')" class="filter-btn px-5 py-2 text-sm font-semibold rounded-lg text-muted hover:bg-gray-50 hover:text-dark transition-all" data-cat="Apple">Apple</button>
+                <button onclick="filterCategory('Samsung')" class="filter-btn px-5 py-2 text-sm font-semibold rounded-lg text-muted hover:bg-gray-50 hover:text-dark transition-all" data-cat="Samsung">Samsung</button>
+                <button onclick="filterCategory('Used')" class="filter-btn px-5 py-2 text-sm font-semibold rounded-lg text-muted hover:bg-gray-50 hover:text-dark transition-all" data-cat="Used">Used</button>
+                <button onclick="filterCategory('Accessories')" class="filter-btn px-5 py-2 text-sm font-semibold rounded-lg text-muted hover:bg-gray-50 hover:text-dark transition-all" data-cat="Accessories">Accessories</button>
+            </div>
+        </div>
+
+        <!-- Grid Container -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" id="product-grid">
+            <!-- Products injected by JS -->
+        </div>
+    </div>
+
+    <!-- Cart Overlay -->
+    <!-- Product Details Modal -->
+    <div id="product-modal-overlay" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-gray-900/50 backdrop-blur-sm" onclick="closeProductModal()"></div>
+        <div class="relative min-h-screen flex items-center justify-center p-4">
+            <div id="product-modal-panel" class="relative bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto transform scale-95 opacity-0 transition-all duration-200">
+                <button onclick="closeProductModal()" class="absolute top-4 right-4 z-10 w-10 h-10 rounded-full bg-white shadow-md border border-gray-100 flex items-center justify-center text-gray-400 hover:text-dark transition-colors">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+                <div id="product-modal-body" class="grid sm:grid-cols-2 gap-0">
+                    <!-- Filled in by JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="cart-overlay" class="fixed inset-0 overflow-hidden z-50 hidden" aria-labelledby="slide-over-title" role="dialog" aria-modal="true">
+        <div class="absolute inset-0 overflow-hidden">
+            <div class="absolute inset-0 bg-gray-900/50 backdrop-blur-sm transition-opacity" aria-hidden="true" onclick="toggleCart()"></div>
+
+            <div class="fixed inset-y-0 right-0 max-w-full flex">
+                <div class="w-screen max-w-md transform transition ease-in-out duration-300 translate-x-full" id="cart-panel">
+                    <div class="h-full flex flex-col bg-white shadow-2xl">
+                        
+                        <!-- Cart Header -->
+                        <div class="flex-1 py-6 overflow-y-auto px-4 sm:px-6">
+                            <div class="flex items-start justify-between">
+                                <h2 class="text-2xl font-extrabold text-dark flex items-center" id="slide-over-title">
+                                    <i class="fa-solid fa-cart-shopping text-primary mr-3"></i> Your Cart
+                                </h2>
+                                <div class="ml-3 h-7 flex items-center">
+                                    <button type="button" class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors rounded-full" onclick="toggleCart()">
+                                        <i class="fa-solid fa-xmark text-xl"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Cart Items -->
+                            <div class="mt-8">
+                                <div class="flow-root">
+                                    <ul role="list" class="-my-6 divide-y divide-gray-100" id="cart-items-container">
+                                        <!-- Empty State -->
+                                        <div class="text-center py-16 flex flex-col items-center justify-center h-full" id="empty-cart-msg">
+                                            <div class="w-24 h-24 rounded-full bg-gray-50 flex items-center justify-center mb-4 border border-gray-100">
+                                                <i class="fa-solid fa-cart-arrow-down text-4xl text-gray-300"></i>
+                                            </div>
+                                            <p class="text-xl font-bold text-dark">Your cart is empty</p>
+                                            <p class="text-sm mt-2 text-muted font-medium">Looks like you haven't added anything yet.</p>
+                                            <button onclick="toggleCart()" class="mt-6 px-6 py-3 btn-glow text-white rounded-xl font-bold transition-colors shadow-md">Start Shopping</button>
+                                        </div>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Cart Footer -->
+                        <div class="border-t border-gray-100 py-6 px-4 sm:px-6 bg-gray-50">
+                            <div class="flex justify-between text-base font-extrabold text-dark mb-4">
+                                <p>Subtotal</p>
+                                <p id="cart-total" class="text-primary text-2xl">Rs 0</p>
+                            </div>
+                            <p class="mt-0.5 text-sm text-muted font-medium mb-6">Shipping and taxes calculated via WhatsApp confirmation.</p>
+                            <div class="mt-6">
+                                <button onclick="checkout()" class="w-full flex justify-center items-center px-6 py-4 rounded-xl font-bold text-white bg-green-500 hover:bg-green-600 shadow-md transition-all transform hover:-translate-y-0.5">
+                                    <i class="fa-brands fa-whatsapp text-2xl mr-3"></i> Checkout via WhatsApp
+                                </button>
+                            </div>
+                            <div class="mt-6 flex justify-center text-sm text-center text-muted font-medium">
+                                <p>
+                                    or <button type="button" class="text-primary font-bold hover:text-secondary transition-colors" onclick="toggleCart()">Continue Shopping<span aria-hidden="true"> &rarr;</span></button>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container"></div>
+
+    <footer class="bg-white border-t border-gray-200 mt-20 pt-16 pb-8 relative z-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-12 mb-12">
+                <div class="md:col-span-1">
+                    <div class="flex items-center mb-4">
+                        <div class="w-8 h-8 rounded-xl bg-primary flex items-center justify-center mr-2">
+                            <i class="fa-solid fa-microchip text-white text-xs"></i>
+                        </div>
+                        <span class="font-bold text-xl tracking-tight text-dark">i<span class="gradient-text">Next</span></span>
+                    </div>
+                    <p class="text-sm text-muted font-medium max-w-xs leading-relaxed">
+                        Pakistan's premier destination for next-generation mobile intelligence. Verified devices, transparent pricing, and instant WhatsApp support.
+                    </p>
+                </div>
+                <div>
+                    <h3 class="text-sm font-extrabold text-dark uppercase tracking-wider mb-4">Visit Our Store</h3>
+                    <ul class="space-y-3">
+                        <li class="flex items-start">
+                            <i class="fa-solid fa-location-dot text-primary mt-1 mr-3 w-4 text-center"></i>
+                            <span class="text-sm text-muted font-medium">
+                                G-11, First Floor,<br>
+                                Zain Mobile Mall, Tariq Road,<br>
+                                Karachi, Pakistan
+                            </span>
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fa-solid fa-clock text-primary mr-3 w-4 text-center"></i>
+                            <span class="text-sm text-muted font-medium">Mon - Sat: 11:00 AM - 9:00 PM</span>
+                        </li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="text-sm font-extrabold text-dark uppercase tracking-wider mb-4">Direct Contact</h3>
+                    <ul class="space-y-3">
+                        <li class="flex items-center">
+                            <i class="fa-solid fa-phone text-primary mr-3 w-4 text-center"></i>
+                            <a href="tel:+923332626865" class="text-sm text-muted font-medium hover:text-primary transition-colors">0333-2626865</a>
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fa-solid fa-phone text-primary mr-3 w-4 text-center"></i>
+                            <a href="tel:+923425436763" class="text-sm text-muted font-medium hover:text-primary transition-colors">0342-5436763</a>
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fa-brands fa-whatsapp text-green-500 mr-3 w-4 text-center text-lg"></i>
+                            <a href="https://wa.me/923332626865" target="_blank" class="text-sm text-muted font-medium hover:text-green-600 transition-colors">Chat on WhatsApp</a>
+                        </li>
+                        <li class="flex items-center gap-4 mt-6">
+                            <a href="#" class="w-10 h-10 rounded-full bg-gray-50 border border-gray-200 flex items-center justify-center text-gray-500 hover:bg-red-50 hover:text-primary hover:border-red-100 transition-all">
+                                <i class="fa-brands fa-instagram"></i>
+                            </a>
+                            <a href="#" class="w-10 h-10 rounded-full bg-gray-50 border border-gray-200 flex items-center justify-center text-gray-500 hover:bg-red-50 hover:text-primary hover:border-red-100 transition-all">
+                                <i class="fa-brands fa-facebook-f"></i>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="border-t border-gray-200 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
+                <p class="text-xs text-muted font-medium">&copy; 2026 iNext. All rights reserved.</p>
+                <div class="flex gap-4 text-xs text-muted font-medium">
+                    <a href="#" class="hover:text-primary transition-colors">Privacy Policy</a>
+                    <a href="#" class="hover:text-primary transition-colors">Terms of Service</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // --- 1. Database Configuration ---
+        const EXCEL_FILE_NAME = "Mobile_Phone_Inventory_Ledger.xlsx"; 
+        const INVENTORY_SHEET_NAME = "Inventory"; // <-- your workbook's real data lives on this tab
+
+        // OPTIONAL: paste your published Google Sheets CSV link here once you set it up
+        // (File > Share > Publish to web > select "Inventory" tab > CSV format).
+        // Leave as "" to keep using the local Excel file for now.
+        // Example: "https://docs.google.com/spreadsheets/d/e/2PACX-.../pub?output=csv"
+        // Live-query endpoint (gviz) instead of "Publish to web" — reads the sheet
+        // directly with minimal caching, so Status changes show up within seconds.
+        // Requires the sheet's sharing set to "Anyone with the link - Viewer".
+        const GOOGLE_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/19Uzebdgr-hs2E303QvSANLcA_sVKGKzztB16THtr_Y8/gviz/tq?tqx=out:csv&gid=1637914699";
+
+        let products = [];
+        let cart = [];
+        let currentCategory = 'All';
+
+        const formatPKR = (num) => "Rs " + num.toLocaleString('en-PK');
+
+        // Turns cleaned/normalized row objects into the product list the UI uses.
+        // Rows marked "Sold" are dropped entirely instead of shown greyed out.
+        function buildProductsFromRows(normalizedData) {
+            return normalizedData
+                .filter(row => row['model'] || row['modelmake']) // drop blank rows
+                .map((row, index) => {
+                    const imei = row['imei'] || row['imeiserial'] || index + 1;
+                    const name = row['model'] || row['modelmake'] || 'Unknown Model';
+                    const category = row['category'] || row['brand'] || 'All';
+
+                    const storage = row['storage'] || '';
+                    const color = row['color'] || '';
+                    const specs = storage && color ? `${storage} / ${color}` : (storage || color || '');
+
+                    const statusBadge = row['condition'] || row['ptastatus'] || 'Standard';
+
+                    const salePrice = parseInt(row['salepricepkr']) || parseInt(row['saleprice']) || 0;
+                    const purchasePrice = parseInt(row['purchasepricepkr']) || parseInt(row['purchaseprice']) || 0;
+                    const finalPrice = salePrice > 0 ? salePrice : purchasePrice;
+
+                    const image = row['imageurl'] || row['url'] || row['image'] || `https://placehold.co/400x400/f8fafc/dc2626?text=${encodeURIComponent(name)}`;
+                    const notes = row['notes'] || '';
+
+                    // Phones are unique physical units tied to one IMEI — always qty 1.
+                    // Accessories can have real stock counts if a "Quantity" column is filled in;
+                    // defaults to 1 if that column is missing or blank.
+                    const isAccessory = category.toLowerCase() === 'accessories';
+                    const rawQty = parseInt(row['quantity'] || row['qty'] || row['stockqty']);
+                    const stockQty = isAccessory && rawQty > 0 ? rawQty : 1;
+
+                    const statusRaw = String(row['status'] || '').replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+                    const inStock = statusRaw.includes('instock');
+                    const isSold = statusRaw.includes('sold');
+
+                    return {
+                        id: imei,
+                        name: name,
+                        category: category,
+                        specs: specs,
+                        status: statusBadge,
+                        price: finalPrice,
+                        image: image,
+                        inStock: inStock,
+                        isSold: isSold,
+                        notes: notes,
+                        stockQty: stockQty
+                    };
+                })
+                .filter(p => !p.isSold); // FIX: sold phones no longer clutter the storefront
+        }
+
+        // Cleans raw parsed rows (from either SheetJS or PapaParse) into flat,
+        // lowercase, no-space keys so both data sources map the same way.
+        function normalizeRows(rawData) {
+            return rawData.map(row => {
+                const cleanRow = {};
+                for (let key in row) {
+                    if (row[key] !== "" && row[key] !== undefined && row[key] !== null) {
+                        const cleanKey = key.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+                        cleanRow[cleanKey] = row[key];
+                    }
+                }
+                return cleanRow;
+            });
+        }
+
+        // --- 1.5 Fetch Data (Google Sheet if configured, otherwise local Excel file) ---
+        async function fetchInventory() {
+            if (GOOGLE_SHEET_CSV_URL) {
+                await fetchInventoryFromGoogleSheet();
+            } else {
+                await fetchInventoryFromExcelFile();
+            }
+        }
+
+        // Live source: published Google Sheets CSV. No re-uploading ever needed —
+        // editing the sheet updates the site on next page load.
+        async function fetchInventoryFromGoogleSheet() {
+            try {
+                console.log("Fetching live inventory from Google Sheets...");
+                // cache-bust so browsers/CDNs don't serve a stale copy of the sheet
+                const response = await fetch(GOOGLE_SHEET_CSV_URL + (GOOGLE_SHEET_CSV_URL.includes('?') ? '&' : '?') + 'cb=' + Date.now());
+
+                if (!response.ok) {
+                    throw new Error(`Could not fetch Google Sheet (status ${response.status}).`);
+                }
+
+                const csvText = await response.text();
+                const parsed = Papa.parse(csvText, { header: true, skipEmptyLines: true });
+
+                if (parsed.errors && parsed.errors.length > 0) {
+                    console.warn("CSV parse warnings:", parsed.errors);
+                }
+
+                const normalizedData = normalizeRows(parsed.data);
+                products = buildProductsFromRows(normalizedData);
+
+                if (products.length === 0) {
+                    showToast("Google Sheet loaded, but no in-stock products found.", true);
+                } else {
+                    showToast(`Loaded ${products.length} products (live from Google Sheets)!`, false);
+                }
+
+                renderProducts();
+
+            } catch (error) {
+                console.error("CRITICAL ERROR loading Google Sheet:", error);
+                showToast(`Error loading live sheet: ${error.message} Falling back to Excel file.`, true);
+                await fetchInventoryFromExcelFile();
+            }
+        }
+
+        // Fallback / original source: local Excel file sitting next to this HTML file.
+        async function fetchInventoryFromExcelFile() {
+            try {
+                const protocol = window.location.protocol;
+
+                if (protocol === 'file:' || protocol === 'blob:' || protocol === 'data:') {
+                    console.warn("Running in preview/file mode. Cannot fetch Excel due to browser security. Loading fallback.");
+                    showToast("Preview mode: Displaying sample data.", false);
+                    loadFallbackData();
+                    return;
+                }
+
+                console.log("Attempting to fetch:", EXCEL_FILE_NAME);
+                const response = await fetch('./' + EXCEL_FILE_NAME);
+
+                if (!response.ok) {
+                    throw new Error(`Could not find ${EXCEL_FILE_NAME}.`);
+                }
+
+                const arrayBuffer = await response.arrayBuffer();
+                const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+
+                // Your workbook has multiple tabs (Start Here, Inventory, Sales Log,
+                // Expenses, Dashboard). Always target "Inventory" by name.
+                const targetSheetName = workbook.SheetNames.includes(INVENTORY_SHEET_NAME)
+                    ? INVENTORY_SHEET_NAME
+                    : workbook.SheetNames[0];
+
+                if (targetSheetName !== INVENTORY_SHEET_NAME) {
+                    console.warn(`Sheet "${INVENTORY_SHEET_NAME}" not found. Falling back to "${targetSheetName}". Check your tab name.`);
+                }
+
+                const worksheet = workbook.Sheets[targetSheetName];
+                const rawData = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
+                const normalizedData = normalizeRows(rawData);
+                products = buildProductsFromRows(normalizedData);
+
+                if (products.length === 0) {
+                    console.warn("Excel file was read, but no valid products were found. Make sure you have a 'Model' column.");
+                    showToast("Excel loaded, but no products found.", true);
+                } else {
+                    showToast(`Loaded ${products.length} products from Excel!`, false);
+                }
+
+                renderProducts();
+
+            } catch (error) {
+                console.error("CRITICAL ERROR loading Excel file:", error);
+                showToast(`Error: ${error.message} Loading fallback data.`, true);
+                loadFallbackData();
+            }
+        }
+
+        // Keep the hardcoded data as a fallback
+        function loadFallbackData() {
+            products = [
+                { id: 1, name: "iPhone 15 Pro Max", category: "Apple", specs: "256GB / Natural Titanium", status: "PTA Approved", price: 385000, image: "https://placehold.co/400x400/f8fafc/dc2626?text=iPhone+15+PM", inStock: true },
+                { id: 2, name: "Galaxy S24 Ultra", category: "Samsung", specs: "512GB / Titanium Black", status: "Non-PTA", price: 295000, image: "https://placehold.co/400x400/f8fafc/dc2626?text=S24+Ultra", inStock: true },
+                { id: 3, name: "Galaxy A54", category: "Samsung", specs: "128GB / Black", status: "Used - A", price: 45000, image: "https://placehold.co/400x400/f8fafc/dc2626?text=Galaxy+A54", inStock: true }
+            ];
+            renderProducts();
+        }
+
+        // --- 3. UI Functions ---
+        function filterCategory(category) {
+            currentCategory = category;
+            
+            const titleEl = document.getElementById('category-title');
+            const subtitleEl = document.getElementById('category-subtitle');
+            
+            // Update Headers
+            if (category === 'All') {
+                titleEl.innerText = 'All Devices';
+                subtitleEl.innerText = 'Live inventory synced with our physical store.';
+            } else if (category === 'Used') {
+                titleEl.innerText = 'Verified Used Devices';
+                subtitleEl.innerText = 'Expertly checked. Best value for money.';
+            } else {
+                titleEl.innerText = category;
+                subtitleEl.innerText = `The latest ${category} ecosystem products.`;
+            }
+
+            // Hide/Show Hero Section based on category
+            const hero = document.getElementById('hero-section');
+            if(category === 'All') {
+                hero.style.display = 'block';
+                setTimeout(() => hero.style.opacity = '1', 10);
+            } else {
+                hero.style.opacity = '0';
+                setTimeout(() => hero.style.display = 'none', 300);
+            }
+            
+            // Update Active Nav States
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if(btn.getAttribute('data-cat') === category) {
+                    btn.classList.add('active', 'text-primary', 'bg-red-50');
+                    btn.classList.remove('text-muted');
+                } else {
+                    btn.classList.remove('active', 'text-primary', 'bg-red-50');
+                    btn.classList.add('text-muted');
+                }
+            });
+
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (btn.getAttribute('data-cat') === category) {
+                    btn.className = "filter-btn active px-5 py-2 text-sm font-semibold rounded-lg transition-all";
+                } else {
+                    btn.className = "filter-btn px-5 py-2 text-sm font-semibold rounded-lg text-muted hover:bg-gray-50 hover:text-dark transition-all";
+                }
+            });
+
+            renderProducts();
+        }
+
+        // "Used" is a condition (from the Condition column), not a brand/category —
+        // so filtering it needs to check product.status, not product.category.
+        function matchesCategory(product, category) {
+            if (category === 'All') return true;
+            if (category === 'Used') return String(product.status || '').toLowerCase().includes('used');
+            return product.category === category;
+        }
+
+        function handleSearch(query) {
+            query = query.toLowerCase();
+            const grid = document.getElementById('product-grid');
+            grid.innerHTML = '';
+            
+            let filtered = products.filter(p => p.name.toLowerCase().includes(query) || p.category.toLowerCase().includes(query));
+            filtered = filtered.filter(p => matchesCategory(p, currentCategory));
+            
+            renderProductArray(filtered);
+        }
+
+        // --- 4. Rendering Functions ---
+        function renderProducts() {
+            const filteredProducts = products.filter(p => matchesCategory(p, currentCategory));
+            renderProductArray(filteredProducts);
+        }
+
+        function renderProductArray(arr) {
+            const grid = document.getElementById('product-grid');
+            grid.innerHTML = '';
+
+            if(arr.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full flex flex-col items-center justify-center py-20">
+                        <div class="w-24 h-24 rounded-full bg-gray-50 border border-gray-100 flex items-center justify-center mb-6">
+                            <i class="fa-solid fa-ghost text-4xl text-gray-300"></i>
+                        </div>
+                        <p class="text-xl font-extrabold text-dark">No products found</p>
+                        <p class="text-gray-500 font-medium mt-2">Try a different category or check your Excel file.</p>
+                    </div>`;
+                return;
+            }
+
+            arr.forEach(product => {
+                const stockBadge = product.inStock 
+                    ? `<span class="bg-green-50 text-green-600 border border-green-200 text-[10px] px-3 py-1 rounded-full font-bold tracking-widest uppercase w-max">In Stock</span>`
+                    : `<span class="bg-red-50 text-red-600 border border-red-200 text-[10px] px-3 py-1 rounded-full font-bold tracking-widest uppercase w-max">Out of Stock</span>`;
+                
+                const ptaBadge = product.status && product.status !== 'Standard'
+                    ? `<span class="bg-blue-50 text-blue-600 border border-blue-200 text-[10px] px-3 py-1 rounded-full font-bold tracking-widest uppercase w-max">${product.status}</span>`
+                    : '';
+
+                const btnClass = product.inStock 
+                    ? "btn-glow text-white shadow-md cursor-pointer" 
+                    : "bg-gray-100 text-gray-400 cursor-not-allowed border border-gray-200";
+
+                const btnAction = product.inStock ? `onclick="addToCart('${product.id}')"` : 'disabled';
+                
+                const displayPrice = product.price > 0 ? formatPKR(product.price) : "Price on Request";
+
+                const specsLine = product.specs
+                    ? `<p class="text-sm text-muted mt-1 font-medium flex-1">${product.specs}</p>`
+                    : `<div class="flex-1"></div>`;
+
+                const card = `
+                    <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm hover:shadow-xl hover:border-red-200 transition-all duration-300 group flex flex-col relative overflow-hidden">
+                        
+                        <div class="relative h-48 w-full mb-4 flex items-center justify-center p-4 bg-gray-50 rounded-xl cursor-pointer" onclick="openProductModal('${product.id}')">
+                            <img src="${product.image}" alt="${product.name}" class="h-full object-contain group-hover:scale-110 transition-transform duration-500 drop-shadow-md">
+                            <div class="absolute top-2 left-2 flex flex-col gap-2">
+                                ${stockBadge}
+                                ${ptaBadge}
+                            </div>
+                        </div>
+                        
+                        <div class="flex flex-col flex-1">
+                            <p class="text-[10px] text-primary font-bold uppercase tracking-wider mb-1">${product.category}</p>
+                            <h3 class="text-lg font-extrabold text-dark leading-tight cursor-pointer hover:text-primary transition-colors" onclick="openProductModal('${product.id}')">${product.name}</h3>
+                            ${specsLine}
+                            
+                            <div class="mt-4 mb-4">
+                                <span class="text-xl font-extrabold text-dark">${displayPrice}</span>
+                            </div>
+                            
+                            <div class="flex gap-2 mt-auto">
+                                <button onclick="openProductModal('${product.id}')" class="flex-shrink-0 px-4 py-3 rounded-xl font-bold border border-gray-200 text-gray-500 hover:bg-gray-50 hover:text-dark transition-all" title="View details">
+                                    <i class="fa-solid fa-circle-info"></i>
+                                </button>
+                                <button ${btnAction} class="flex-1 py-3 rounded-xl font-bold transition-all duration-300 ${btnClass} flex items-center justify-center">
+                                    ${product.inStock ? '<i class="fa-solid fa-cart-plus mr-2 text-lg"></i> Add to Cart' : 'Out of Stock'}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                grid.innerHTML += card;
+            });
+        }
+
+        // --- Product Details Modal ---
+        function openProductModal(productId) {
+            const product = products.find(p => String(p.id) === String(productId));
+            if (!product) return;
+
+            const displayPrice = product.price > 0 ? formatPKR(product.price) : "Price on Request";
+            const specsRow = product.specs
+                ? `<div class="flex justify-between py-2 border-b border-gray-100"><span class="text-sm text-muted font-medium">Specs</span><span class="text-sm font-bold text-dark">${product.specs}</span></div>`
+                : '';
+            const notesRow = product.notes
+                ? `<div class="mt-4"><p class="text-xs text-muted font-bold uppercase tracking-wider mb-1">Details</p><p class="text-sm text-dark font-medium leading-relaxed">${product.notes}</p></div>`
+                : '';
+
+            const stockBadge = product.inStock
+                ? `<span class="bg-green-50 text-green-600 border border-green-200 text-[10px] px-3 py-1 rounded-full font-bold tracking-widest uppercase w-max">In Stock</span>`
+                : `<span class="bg-red-50 text-red-600 border border-red-200 text-[10px] px-3 py-1 rounded-full font-bold tracking-widest uppercase w-max">Out of Stock</span>`;
+
+            const conditionBadge = product.status && product.status !== 'Standard'
+                ? `<span class="bg-blue-50 text-blue-600 border border-blue-200 text-[10px] px-3 py-1 rounded-full font-bold tracking-widest uppercase w-max">${product.status}</span>`
+                : '';
+
+            const qtyControls = product.inStock && product.stockQty > 1 ? `
+                <div class="flex items-center gap-3 mt-6">
+                    <span class="text-sm font-bold text-dark">Quantity</span>
+                    <div class="flex items-center bg-gray-100 rounded-lg border border-gray-200">
+                        <button onclick="changeModalQty(-1)" class="px-4 py-2 text-gray-500 hover:text-dark hover:bg-gray-200 rounded-l-lg transition-colors font-bold text-lg">-</button>
+                        <span id="modal-qty-display" class="px-4 font-extrabold text-sm text-dark w-10 text-center border-x border-gray-200">1</span>
+                        <button onclick="changeModalQty(1)" class="px-4 py-2 text-gray-500 hover:text-dark hover:bg-gray-200 rounded-r-lg transition-colors font-bold text-lg">+</button>
+                    </div>
+                    <span class="text-xs text-muted font-medium">(${product.stockQty} available)</span>
+                </div>
+            ` : '';
+
+            const addBtn = product.inStock
+                ? `<button onclick="addToCartFromModal('${product.id}')" class="w-full mt-6 py-3.5 rounded-xl font-bold btn-glow text-white shadow-md flex items-center justify-center">
+                        <i class="fa-solid fa-cart-plus mr-2 text-lg"></i> Add to Cart
+                   </button>`
+                : `<button disabled class="w-full mt-6 py-3.5 rounded-xl font-bold bg-gray-100 text-gray-400 cursor-not-allowed border border-gray-200">Out of Stock</button>`;
+
+            document.getElementById('product-modal-body').innerHTML = `
+                <div class="bg-gray-50 flex items-center justify-center p-8 sm:rounded-l-2xl">
+                    <img src="${product.image}" alt="${product.name}" class="max-h-72 object-contain drop-shadow-md">
+                </div>
+                <div class="p-8">
+                    <p class="text-xs text-primary font-bold uppercase tracking-wider mb-1">${product.category}</p>
+                    <h2 class="text-2xl font-extrabold text-dark leading-tight mb-3">${product.name}</h2>
+                    <div class="flex flex-wrap gap-2 mb-4">
+                        ${stockBadge}
+                        ${conditionBadge}
+                    </div>
+                    <div class="text-2xl font-extrabold text-primary mb-4">${displayPrice}</div>
+                    ${specsRow}
+                    ${notesRow}
+                    ${qtyControls}
+                    ${addBtn}
+                </div>
+            `;
+
+            modalQty = 1;
+            modalStockCap = product.stockQty;
+            const overlay = document.getElementById('product-modal-overlay');
+            const panel = document.getElementById('product-modal-panel');
+            overlay.classList.remove('hidden');
+            setTimeout(() => {
+                panel.classList.remove('scale-95', 'opacity-0');
+                panel.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+
+        function closeProductModal() {
+            const overlay = document.getElementById('product-modal-overlay');
+            const panel = document.getElementById('product-modal-panel');
+            panel.classList.add('scale-95', 'opacity-0');
+            panel.classList.remove('scale-100', 'opacity-100');
+            setTimeout(() => overlay.classList.add('hidden'), 200);
+        }
+
+        let modalQty = 1;
+        let modalStockCap = 1;
+        function changeModalQty(change) {
+            modalQty = Math.min(modalStockCap, Math.max(1, modalQty + change));
+            document.getElementById('modal-qty-display').innerText = modalQty;
+        }
+
+        function addToCartFromModal(productId) {
+            addToCart(productId, modalQty);
+            closeProductModal();
+        }
+
+        // --- 5. Cart Logic ---
+        function addToCart(productId, quantity = 1) {
+            // Need to convert types just in case IDs are strings vs numbers
+            const product = products.find(p => String(p.id) === String(productId));
+            const existingItem = cart.find(item => String(item.id) === String(productId));
+            const cap = product.stockQty || 1;
+
+            const currentInCart = existingItem ? existingItem.quantity : 0;
+            const allowedToAdd = Math.max(0, cap - currentInCart);
+            const actualQty = Math.min(quantity, allowedToAdd);
+
+            if (actualQty <= 0) {
+                showToast(`Only ${cap} of ${product.name} available — you already have the max in your cart.`, true);
+                return;
+            }
+
+            if (existingItem) existingItem.quantity += actualQty;
+            else cart.push({ ...product, quantity: actualQty });
+
+            updateCartUI();
+
+            if (actualQty < quantity) {
+                showToast(`Only ${cap} of ${product.name} available — added ${actualQty}.`, true);
+            } else {
+                showToast(`Added ${product.name} to cart!`);
+            }
+        }
+
+        function removeFromCart(productId) {
+            cart = cart.filter(item => String(item.id) !== String(productId));
+            updateCartUI();
+        }
+
+        function updateQuantity(productId, change) {
+            const item = cart.find(i => String(i.id) === String(productId));
+            if(item) {
+                const cap = item.stockQty || 1;
+                item.quantity = Math.min(cap, item.quantity + change);
+                if(item.quantity <= 0) removeFromCart(productId);
+                else updateCartUI();
+            }
+        }
+
+        function updateCartUI() {
+            const container = document.getElementById('cart-items-container');
+            const emptyMsg = document.getElementById('empty-cart-msg');
+            const badge = document.getElementById('cart-badge');
+            const totalEl = document.getElementById('cart-total');
+
+            const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+            badge.innerText = totalItems;
+            if(totalItems > 0) {
+                badge.classList.remove('opacity-0', 'scale-75');
+                badge.classList.add('opacity-100', 'scale-100');
+            } else {
+                badge.classList.add('opacity-0', 'scale-75');
+                badge.classList.remove('opacity-100', 'scale-100');
+            }
+
+            const totalCost = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            totalEl.innerText = formatPKR(totalCost);
+
+            container.innerHTML = '';
+            if (cart.length === 0) {
+                container.appendChild(emptyMsg);
+                emptyMsg.style.display = 'flex';
+            } else {
+                emptyMsg.style.display = 'none';
+                cart.forEach(item => {
+                    const li = document.createElement('li');
+                    li.className = 'py-6 flex hover:bg-gray-50 transition-colors px-2 rounded-xl -mx-2';
+                    li.innerHTML = `
+                        <div class="flex-shrink-0 w-20 h-20 border border-gray-100 bg-gray-50 rounded-xl overflow-hidden p-2 flex items-center justify-center">
+                            <img src="${item.image}" alt="${item.name}" class="w-full h-full object-contain">
+                        </div>
+                        <div class="ml-4 flex-1 flex flex-col justify-between">
+                            <div>
+                                <div class="flex justify-between text-base font-extrabold text-dark">
+                                    <h3 class="pr-2 leading-tight">${item.name}</h3>
+                                    <p class="ml-2 text-primary whitespace-nowrap">${formatPKR(item.price)}</p>
+                                </div>
+                                <p class="mt-1 text-xs text-muted font-medium">${item.specs}</p>
+                            </div>
+                            <div class="flex items-center justify-between mt-3">
+                                <div class="flex items-center bg-gray-100 rounded-lg border border-gray-200">
+                                    <button class="px-3 py-1 text-gray-500 hover:text-dark hover:bg-gray-200 rounded-l-lg transition-colors font-bold" onclick="updateQuantity('${item.id}', -1)">-</button>
+                                    <span class="px-3 font-extrabold text-sm text-dark w-8 text-center border-x border-gray-200">${item.quantity}</span>
+                                    <button class="px-3 py-1 text-gray-500 hover:text-dark hover:bg-gray-200 rounded-r-lg transition-colors font-bold" onclick="updateQuantity('${item.id}', 1)">+</button>
+                                </div>
+                                <button type="button" class="font-bold text-red-500 hover:text-red-700 text-sm flex items-center p-2 rounded-lg hover:bg-red-50 transition-colors" onclick="removeFromCart('${item.id}')">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(li);
+                });
+            }
+        }
+
+        // --- 6. Interactivity & Notifications ---
+        function toggleCart() {
+            const overlay = document.getElementById('cart-overlay');
+            const panel = document.getElementById('cart-panel');
+            
+            if(overlay.classList.contains('hidden')) {
+                overlay.classList.remove('hidden');
+                setTimeout(() => panel.classList.remove('translate-x-full'), 10);
+            } else {
+                panel.classList.add('translate-x-full');
+                setTimeout(() => overlay.classList.add('hidden'), 300);
+            }
+        }
+
+        function toggleMobileMenu() {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
+        }
+
+        function showToast(message, isError = false) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${isError ? 'error' : ''}`;
+            
+            const icon = isError ? 'fa-circle-exclamation text-red-500' : 'fa-check-circle text-green-500';
+            toast.innerHTML = `<i class="fa-solid ${icon} text-xl"></i> <span>${message}</span>`;
+            
+            container.appendChild(toast);
+            setTimeout(() => toast.classList.add('show'), 10);
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 400);
+            }, 3000);
+        }
+
+        function checkout() {
+            if(cart.length === 0) {
+                showToast("Your cart is empty. Add items first.", true);
+                return;
+            }
+
+            let message = "🚀 *New Order from iNext Website*\n\n";
+            cart.forEach((item, index) => {
+                message += `*${index + 1}. ${item.name}*\n`;
+                message += `   ↳ Specs: ${item.specs}\n`;
+                message += `   ↳ Quantity: ${item.quantity}\n`;
+                message += `   ↳ Price: ${formatPKR(item.price * item.quantity)}\n\n`;
+            });
+            
+            const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            message += `*Total Amount:* ${formatPKR(total)}\n\n`;
+            message += `Please confirm availability. Thank you!`;
+
+            const phoneNumber = "923332626865"; 
+            const encodedMessage = encodeURIComponent(message);
+            window.open(`https://wa.me/${phoneNumber}?text=${encodedMessage}`, '_blank');
+        }
+
+        // --- 7. Initialization ---
+        window.onload = () => {
+            fetchInventory(); 
+            updateCartUI();   
+        };
+    </script>
+</body>
+</html>
