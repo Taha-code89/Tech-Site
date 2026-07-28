@@ -316,17 +316,16 @@
                             <!-- Cart Items -->
                             <div class="mt-8">
                                 <div class="flow-root">
-                                    <ul role="list" class="-my-6 divide-y divide-gray-100" id="cart-items-container">
-                                        <!-- Empty State -->
-                                        <div class="text-center py-16 flex flex-col items-center justify-center h-full" id="empty-cart-msg">
-                                            <div class="w-24 h-24 rounded-full bg-gray-50 flex items-center justify-center mb-4 border border-gray-100">
-                                                <i class="fa-solid fa-cart-arrow-down text-4xl text-gray-300"></i>
-                                            </div>
-                                            <p class="text-xl font-bold text-dark">Your cart is empty</p>
-                                            <p class="text-sm mt-2 text-muted font-medium">Looks like you haven't added anything yet.</p>
-                                            <button onclick="toggleCart()" class="mt-6 px-6 py-3 btn-glow text-white rounded-xl font-bold transition-colors shadow-md">Start Shopping</button>
+                                    <!-- Empty State (sibling, not nested inside the list — the list gets cleared/rebuilt on every update) -->
+                                    <div class="text-center py-16 flex flex-col items-center justify-center h-full" id="empty-cart-msg">
+                                        <div class="w-24 h-24 rounded-full bg-gray-50 flex items-center justify-center mb-4 border border-gray-100">
+                                            <i class="fa-solid fa-cart-arrow-down text-4xl text-gray-300"></i>
                                         </div>
-                                    </ul>
+                                        <p class="text-xl font-bold text-dark">Your cart is empty</p>
+                                        <p class="text-sm mt-2 text-muted font-medium">Looks like you haven't added anything yet.</p>
+                                        <button onclick="toggleCart()" class="mt-6 px-6 py-3 btn-glow text-white rounded-xl font-bold transition-colors shadow-md">Start Shopping</button>
+                                    </div>
+                                    <ul role="list" class="-my-6 divide-y divide-gray-100" id="cart-items-container"></ul>
                                 </div>
                             </div>
                         </div>
@@ -892,10 +891,22 @@
 
         function updateQuantity(productId, change) {
             const item = cart.find(i => String(i.id) === String(productId));
-            if(item) {
-                const cap = item.stockQty || 1;
-                item.quantity = Math.min(cap, item.quantity + change);
-                if(item.quantity <= 0) removeFromCart(productId);
+            if(!item) return;
+
+            const cap = item.stockQty || 1;
+
+            if (change > 0) {
+                // "+" can only increase, up to the stock cap — it must never remove the item.
+                if (item.quantity >= cap) {
+                    showToast(`Only ${cap} of ${item.name} available.`, true);
+                    return;
+                }
+                item.quantity += 1;
+                updateCartUI();
+            } else {
+                // "-" can reduce, and removes the item only when it goes below 1.
+                item.quantity -= 1;
+                if (item.quantity <= 0) removeFromCart(productId);
                 else updateCartUI();
             }
         }
@@ -921,7 +932,6 @@
 
             container.innerHTML = '';
             if (cart.length === 0) {
-                container.appendChild(emptyMsg);
                 emptyMsg.style.display = 'flex';
             } else {
                 emptyMsg.style.display = 'none';
